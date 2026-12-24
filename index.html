@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>الدمبلة العراقية</title>
+
+  <style>
+
+    * { box-sizing: border-box; }
+
+    body {
+
+      margin: 0;
+
+      font-family: Arial, sans-serif;
+
+      background: #101522;
+
+      color: white;
+
+      min-height: 100vh;
+
+      padding: 24px 16px;
+
+    }
+
+    .container {
+
+      max-width: 440px;
+
+      margin: auto;
+
+    }
+
+    header {
+
+      text-align: center;
+
+      margin: 30px 0;
+
+    }
+
+    .logo { font-size: 55px; }
+
+    h1 { margin: 10px 0; color: #f5c451; }
+
+    .subtitle { color: #aab3c5; }
+
+    .panel {
+
+      background: #1c2638;
+
+      border: 1px solid #34415a;
+
+      border-radius: 18px;
+
+      padding: 22px;
+
+      margin-bottom: 16px;
+
+    }
+
+    label {
+
+      display: block;
+
+      margin: 14px 0 7px;
+
+      color: #dce4f2;
+
+    }
+
+    input {
+
+      width: 100%;
+
+      padding: 14px;
+
+      border: 1px solid #45536c;
+
+      border-radius: 10px;
+
+      background: #111a29;
+
+      color: white;
+
+      font-size: 17px;
+
+      outline: none;
+
+    }
+
+    input:focus { border-color: #f5c451; }
+
+    button {
+
+      width: 100%;
+
+      padding: 15px;
+
+      margin-top: 14px;
+
+      border: 0;
+
+      border-radius: 11px;
+
+      background: #f5c451;
+
+      color: #172033;
+
+      font-size: 17px;
+
+      font-weight: bold;
+
+      cursor: pointer;
+
+    }
+
+    button.secondary {
+
+      background: #34435c;
+
+      color: white;
+
+    }
+
+    button:disabled {
+
+      opacity: .5;
+
+      cursor: not-allowed;
+
+    }
+
+    #message {
+
+      text-align: center;
+
+      padding: 12px;
+
+      line-height: 1.6;
+
+      color: #f5c451;
+
+    }
+
+    .hidden { display: none; }
+
+    .note {
+
+      text-align: center;
+
+      color: #8996aa;
+
+      font-size: 13px;
+
+      margin-top: 22px;
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <main class="container">
+
+    <header>
+
+      <div class="logo">🎱</div>
+
+      <h1>الدمبلة العراقية</h1>
+
+      <div class="subtitle">90 رقم • 14 لاعباً • 6 جداول لكل لاعب</div>
+
+    </header>
+
+    <section id="home">
+
+      <div class="panel">
+
+        <h2>إنشاء غرفة جديدة</h2>
+
+        <label for="hostName">اسم المضيف</label>
+
+        <input id="hostName" maxlength="30" placeholder="اكتب اسمك">
+
+        <button id="createBtn" onclick="createRoom()">إنشاء غرفة</button>
+
+      </div>
+
+      <div class="panel">
+
+        <h2>الانضمام إلى غرفة</h2>
+
+        <label for="playerName">اسم اللاعب</label>
+
+        <input id="playerName" maxlength="30" placeholder="اكتب اسمك">
+
+        <label for="roomCode">رمز الغرفة</label>
+
+        <input id="roomCode" maxlength="6" placeholder="مثلاً ABC123" style="direction:ltr;text-align:center;text-transform:uppercase">
+
+        <button onclick="joinRoom()">دخول الغرفة</button>
+
+      </div>
+
+    </section>
+
+    <section id="room" class="panel hidden">
+
+      <h2 id="roomTitle">الغرفة</h2>
+
+      <p id="roomInfo"></p>
+
+      <button class="secondary" onclick="copyRoomCode()">نسخ رمز الغرفة</button>
+
+      <button id="startBtn" class="hidden" onclick="startGame()">بدء اللعبة</button>
+
+    </section>
+
+    <div id="message"></div>
+
+    <div class="note">لعبة جماعية عبر الإنترنت</div>
+
+  </main>
+
+  <script>
+
+    const SUPABASE_URL = "https://kqhlwaoxwvbpbqmhkmpw.supabase.co";
+
+    const SUPABASE_KEY = "ضع_هنا_Publishable_Key";
+
+    let currentRoom = "";
+
+    let sessionToken = "";
+
+    let isHost = false;
+
+    async function callFunction(name, body) {
+
+      const response = await fetch(
+
+        `${SUPABASE_URL}/functions/v1/${name}`,
+
+        {
+
+          method: "POST",
+
+          headers: {
+
+            "Content-Type": "application/json",
+
+            "apikey": SUPABASE_KEY
+
+          },
+
+          body: JSON.stringify(body)
+
+        }
+
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+
+        throw new Error(data.error || "حدث خطأ");
+
+      }
+
+      return data;
+
+    }
+
+    function showMessage(message) {
+
+      document.getElementById("message").textContent = message;
+
+    }
+
+    async function createRoom() {
+
+      const hostName = document.getElementById("hostName").value.trim();
+
+      if (!hostName) {
+
+        showMessage("اكتب اسم المضيف أولاً");
+
+        return;
+
+      }
+
+      const button = document.getElementById("createBtn");
+
+      button.disabled = true;
+
+      try {
+
+        const data = await callFunction("create-room", { hostName });
+
+        currentRoom = data.room.room_code;
+
+        sessionToken = data.session.session_token;
+
+        isHost = true;
+
+        showRoom();
+
+        showMessage("تم إنشاء الغرفة بنجاح 🎉");
+
+      } catch (error) {
+
+        showMessage(error.message);
+
+      } finally {
+
+        button.disabled = false;
+
+      }
+
+    }
+
+    async function joinRoom() {
+
+      const playerName = document.getElementById("playerName").value.trim();
+
+      const roomCode = document.getElementById("roomCode").value.trim();
+
+      if (!playerName || !roomCode) {
+
+        showMessage("أدخل اسمك ورمز الغرفة");
+
+        return;
+
+      }
+
+      try {
+
+        const data = await callFunction("join-room", {
+
+          playerName,
+
+          roomCode
+
+        });
+
+        currentRoom = data.roomCode;
+
+        sessionToken = data.session.session_token;
+
+        isHost = false;
+
+        showRoom();
+
+        showMessage("أهلاً بك! تم الانضمام بنجاح 🎉");
+
+      } catch (error) {
+
+        showMessage(error.message);
+
+      }
+
+    }
+
+    function showRoom() {
+
+      document.getElementById("home").classList.add("hidden");
+
+      document.getElementById("room").classList.remove("hidden");
+
+      document.getElementById("roomTitle").textContent =
+
+        "الغرفة: " + currentRoom;
+
+      document.getElementById("roomInfo").textContent =
+
+        isHost ? "أنت المضيف. شارك الرمز مع اللاعبين." :
+
+        "أنت لاعب في هذه الغرفة.";
+
+      document.getElementById("startBtn").classList.toggle("hidden", !isHost);
+
+    }
+
+    async function copyRoomCode() {
+
+      try {
+
+        await navigator.clipboard.writeText(currentRoom);
+
+        showMessage("تم نسخ رمز الغرفة");
+
+      } catch {
+
+        showMessage("رمز الغرفة: " + currentRoom);
+
+      }
+
+    }
+
+    async function startGame() {
+
+      try {
+
+        const data = await callFunction("start-game", {
+
+          roomCode: currentRoom,
+
+          sessionToken
+
+        });
+
+        showMessage("بدأت اللعبة! تم إنشاء أوراق " + data.playersCount + " لاعباً.");
+
+      } catch (error) {
+
+        showMessage(error.message);
+
+      }
+
+    }
+
+  </script>
+
+</body>
+
+</html>
