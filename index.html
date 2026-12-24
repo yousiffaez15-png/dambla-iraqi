@@ -1,243 +1,450 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>الدمبلة العراقية</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101522;
-      color: white;
-      min-height: 100vh;
-      padding: 24px 16px;
-    }
-    .container {
-      max-width: 440px;
-      margin: auto;
-    }
-    header {
-      text-align: center;
-      margin: 30px 0;
-    }
-    .logo { font-size: 55px; }
-    h1 { margin: 10px 0; color: #f5c451; }
-    .subtitle { color: #aab3c5; }
-    .panel {
-      background: #1c2638;
-      border: 1px solid #34415a;
-      border-radius: 18px;
-      padding: 22px;
-      margin-bottom: 16px;
-    }
-    label {
-      display: block;
-      margin: 14px 0 7px;
-      color: #dce4f2;
-    }
-    input {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #45536c;
-      border-radius: 10px;
-      background: #111a29;
-      color: white;
-      font-size: 17px;
-      outline: none;
-    }
-    input:focus { border-color: #f5c451; }
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 14px;
-      border: 0;
-      border-radius: 11px;
-      background: #f5c451;
-      color: #172033;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button.secondary {
-      background: #34435c;
-      color: white;
-    }
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-    #message {
-      text-align: center;
-      padding: 12px;
-      line-height: 1.6;
-      color: #f5c451;
-    }
-    .hidden { display: none; }
-    .note {
-      text-align: center;
-      color: #8996aa;
-      font-size: 13px;
-      margin-top: 22px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدمبلة العراقية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 12px;font-family:Arial,sans-serif;background:#101522;color:white}
+.container{max-width:650px;margin:auto}
+header{text-align:center;margin:22px 0}
+.logo{font-size:50px}
+h1{color:#f5c451;margin:8px}
+.subtitle,.info{color:#aab3c5}
+.panel{background:#1c2638;border:1px solid #34415a;border-radius:16px;padding:18px;margin-bottom:15px}
+label{display:block;margin:13px 0 7px}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #45536c;background:#111a29;color:white;font-size:17px}
+button{border:0;border-radius:10px;padding:13px;margin-top:12px;width:100%;font-size:16px;font-weight:bold;background:#f5c451;color:#172033}
+button.secondary{background:#34435c;color:white}
+button:disabled{opacity:.5}
+.hidden{display:none!important}
+#message{text-align:center;color:#f5c451;padding:12px;line-height:1.7;overflow-wrap:anywhere}
+.board{margin:18px 0;padding:10px;background:#111a29;border:1px solid #45536c;border-radius:12px}
+.board h3{text-align:center;color:#f5c451}
+.grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;direction:ltr}
+.cell{min-width:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#29364b;color:white;font-size:clamp(10px,3.2vw,17px);font-weight:bold}
+.cell.empty{background:#172131}
+.cell.number{cursor:pointer}
+.cell.marked{background:#f5c451;color:#172033}
+.cell.drawn:not(.marked){border:2px solid #51d6a0}
+.cell.marked.drawn{background:#51d6a0;color:#10251e}
+#lastNumber{font-size:60px;text-align:center;color:#f5c451;font-weight:bold;margin:12px}
+#drawnNumbers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:ltr}
+.ball{background:#34435c;border-radius:50%;width:35px;height:35px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.player{padding:8px;border-bottom:1px solid #34415a}
+.note{text-align:center;color:#8996aa;font-size:12px}
+</style>
 </head>
 <body>
-  <main class="container">
-    <header>
-      <div class="logo">🎱</div>
-      <h1>الدمبلة العراقية</h1>
-      <div class="subtitle">90 رقم • 14 لاعباً • 6 جداول لكل لاعب</div>
-    </header>
+<main class="container">
 
-    <section id="home">
-      <div class="panel">
-        <h2>إنشاء غرفة جديدة</h2>
-        <label for="hostName">اسم المضيف</label>
-        <input id="hostName" maxlength="30" placeholder="اكتب اسمك">
-        <button id="createBtn" onclick="createRoom()">إنشاء غرفة</button>
-      </div>
+<header>
+<div class="logo">🎱</div>
+<h1>الدمبلة العراقية</h1>
+<div class="subtitle">90 رقم • 14 لاعباً • 6 جداول لكل لاعب</div>
+</header>
 
-      <div class="panel">
-        <h2>الانضمام إلى غرفة</h2>
-        <label for="playerName">اسم اللاعب</label>
-        <input id="playerName" maxlength="30" placeholder="اكتب اسمك">
-        <label for="roomCode">رمز الغرفة</label>
-        <input id="roomCode" maxlength="6" placeholder="مثلاً ABC123" style="direction:ltr;text-align:center;text-transform:uppercase">
-        <button onclick="joinRoom()">دخول الغرفة</button>
-      </div>
-    </section>
+<section id="home">
+<div class="panel">
+<h2>إنشاء غرفة جديدة</h2>
+<label>اسم المضيف</label>
+<input id="hostName" maxlength="30" placeholder="اكتب اسمك">
+<button id="createBtn" onclick="createRoom()">إنشاء غرفة</button>
+</div>
 
-    <section id="room" class="panel hidden">
-      <h2 id="roomTitle">الغرفة</h2>
-      <p id="roomInfo"></p>
-      <button class="secondary" onclick="copyRoomCode()">نسخ رمز الغرفة</button>
-      <button id="startBtn" class="hidden" onclick="startGame()">بدء اللعبة</button>
-    </section>
+<div class="panel">
+<h2>الانضمام إلى غرفة</h2>
+<label>اسم اللاعب</label>
+<input id="playerName" maxlength="30" placeholder="اكتب اسمك">
+<label>رمز الغرفة</label>
+<input id="roomCode" maxlength="6" placeholder="ABC123" style="direction:ltr;text-align:center;text-transform:uppercase">
+<button id="joinBtn" onclick="joinRoom()">دخول الغرفة</button>
+</div>
+</section>
 
-    <div id="message"></div>
-    <div class="note">لعبة جماعية عبر الإنترنت</div>
-  </main>
+<section id="room" class="panel hidden">
+<h2 id="roomTitle">الغرفة</h2>
+<p id="roomInfo" class="info"></p>
+<button class="secondary" onclick="copyRoomCode()">نسخ رمز الغرفة</button>
+<button id="startBtn" class="hidden" onclick="startGame()">بدء اللعبة</button>
+</section>
 
-  <script>
-    const SUPABASE_URL = "https://kqhlwaoxwvbpbqmhkmpw.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_Xpf_B1Ow-YKAPCrITkbQKQ_HyEKFyHC";
+<section id="game" class="hidden">
+<div class="panel">
+<h2>🎯 سحب الأرقام</h2>
+<div id="lastNumber">—</div>
+<p id="drawInfo" class="info" style="text-align:center">بانتظار بدء اللعبة</p>
+<button id="drawBtn" class="hidden" onclick="drawNumber()">سحب رقم جديد</button>
+</div>
 
-    let currentRoom = "";
-    let sessionToken = "";
-    let isHost = false;
+<div class="panel">
+<h3>الأرقام المسحوبة</h3>
+<div id="drawnNumbers"></div>
+</div>
 
-    async function callFunction(name, body) {
-      const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/${name}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY
-          },
-          body: JSON.stringify(body)
+<div class="panel">
+<h3>اللاعبون</h3>
+<div id="players"></div>
+</div>
+
+<div id="ticketSection" class="panel hidden">
+<h2>🎟️ أوراقك الستة</h2>
+<p class="info">اضغط على الرقم لتعليمها أو إلغاء تعليمها.</p>
+<div id="boards"></div>
+</div>
+</section>
+
+<div id="message"></div>
+<div class="note">لعبة جماعية عبر الإنترنت</div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://kqhlwaoxwvbpbqmhkmpw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Xpf_B1Ow-YKAPCrITkbQK_HyEKFyHC";
+
+let currentRoom = "";
+let sessionToken = "";
+let isHost = false;
+let myBoards = [];
+let drawn = [];
+let marked = [];
+let gameStatus = "waiting";
+let refreshTimer = null;
+let refreshing = false;
+let ticketLoaded = false;
+
+function showMessage(message){
+  document.getElementById("message").textContent = message;
+}
+
+async function callFunction(name,body){
+  const response = await fetch(
+    `${SUPABASE_URL}/functions/v1/${name}`,
+    {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer "+SUPABASE_KEY
+      },
+      body:JSON.stringify(body)
+    }
+  );
+
+  const text = await response.text();
+  let data;
+
+  try{
+    data = JSON.parse(text);
+  }catch{
+    throw new Error("استجابة غير مفهومة من الخادم: "+text.slice(0,150));
+  }
+
+  if(!response.ok){
+    throw new Error(
+      "خطأ "+response.status+": "+
+      (data.error || data.message || "تعذر تنفيذ الطلب")
+    );
+  }
+
+  return data;
+}
+
+function saveSession(){
+  localStorage.setItem("damblaSession",JSON.stringify({
+    currentRoom:currentRoom,
+    sessionToken:sessionToken,
+    isHost:isHost
+  }));
+}
+
+function showRoom(){
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("room").classList.remove("hidden");
+  document.getElementById("roomTitle").textContent="الغرفة: "+currentRoom;
+  document.getElementById("roomInfo").textContent=
+    isHost?"أنت المضيف. شارك الرمز مع اللاعبين.":"أنت لاعب في هذه الغرفة.";
+  document.getElementById("startBtn").classList.toggle("hidden",!isHost);
+}
+
+async function createRoom(){
+  const hostName=document.getElementById("hostName").value.trim();
+  if(!hostName) return showMessage("اكتب اسم المضيف أولاً");
+
+  const btn=document.getElementById("createBtn");
+  btn.disabled=true;
+
+  try{
+    const data=await callFunction("create-room",{hostName});
+    currentRoom=data.room.room_code;
+    sessionToken=data.session.session_token;
+    isHost=true;
+    saveSession();
+    showRoom();
+    showMessage("تم إنشاء الغرفة بنجاح 🎉");
+    beginRefresh();
+  }catch(e){
+    showMessage(e.message);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function joinRoom(){
+  const playerName=document.getElementById("playerName").value.trim();
+  const roomCode=document.getElementById("roomCode").value.trim();
+
+  if(!playerName || !roomCode)
+    return showMessage("أدخل اسمك ورمز الغرفة");
+
+  const btn=document.getElementById("joinBtn");
+  btn.disabled=true;
+
+  try{
+    const data=await callFunction("join-room",{playerName,roomCode});
+    currentRoom=data.roomCode;
+    sessionToken=data.session.session_token;
+    isHost=false;
+    saveSession();
+    showRoom();
+    showMessage("تم الانضمام بنجاح 🎉");
+    beginRefresh();
+  }catch(e){
+    showMessage(e.message);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function copyRoomCode(){
+  try{
+    await navigator.clipboard.writeText(currentRoom);
+    showMessage("تم نسخ رمز الغرفة");
+  }catch{
+    showMessage("رمز الغرفة: "+currentRoom);
+  }
+}
+
+async function startGame(){
+  const btn=document.getElementById("startBtn");
+  btn.disabled=true;
+
+  try{
+    const data=await callFunction("start-game",{
+      roomCode:currentRoom,
+      sessionToken:sessionToken
+    });
+    showMessage("بدأت اللعبة! تم إنشاء أوراق "+data.playersCount+" لاعباً.");
+    await refreshGame();
+  }catch(e){
+    showMessage(e.message);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function drawNumber(){
+  const btn=document.getElementById("drawBtn");
+  btn.disabled=true;
+
+  try{
+    const data=await callFunction("draw-number",{
+      roomCode:currentRoom,
+      sessionToken:sessionToken
+    });
+    showMessage("تم سحب الرقم "+data.number+" 🎉");
+    await refreshGame();
+  }catch(e){
+    showMessage(e.message);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function refreshGame(){
+  if(refreshing || !sessionToken) return;
+  refreshing=true;
+
+  try{
+    const state=await callFunction("get-game-state",{
+      roomCode:currentRoom,
+      sessionToken:sessionToken
+    });
+
+    gameStatus=state.room.status;
+    drawn=state.drawnNumbers || [];
+
+    document.getElementById("game").classList.remove("hidden");
+
+    document.getElementById("startBtn").classList.toggle(
+      "hidden",!isHost || gameStatus!=="waiting"
+    );
+
+    document.getElementById("drawBtn").classList.toggle(
+      "hidden",!isHost || gameStatus!=="playing"
+    );
+
+    document.getElementById("lastNumber").textContent=
+      drawn.length?drawn[drawn.length-1]:"—";
+
+    document.getElementById("drawInfo").textContent=
+      gameStatus==="waiting"?"بانتظار بدء اللعبة":
+      gameStatus==="playing"?"تم سحب "+drawn.length+" من 90 رقماً":
+      "انتهت اللعبة";
+
+    const drawnContainer=document.getElementById("drawnNumbers");
+    drawnContainer.innerHTML="";
+
+    drawn.forEach(n=>{
+      const ball=document.createElement("div");
+      ball.className="ball";
+      ball.textContent=n;
+      drawnContainer.appendChild(ball);
+    });
+
+    const players=document.getElementById("players");
+    players.innerHTML="";
+
+    (state.players||[]).forEach(p=>{
+      const div=document.createElement("div");
+      div.className="player";
+      div.textContent=p.player_name;
+      players.appendChild(div);
+    });
+
+    if(!isHost && gameStatus==="playing"){
+      await loadMyTicket();
+    }
+
+    if(gameStatus!=="waiting"){
+      document.getElementById("roomInfo").textContent=
+        "حالة اللعبة: "+gameStatus;
+    }
+
+  }catch(e){
+    showMessage("تعذر تحديث اللعبة: "+e.message);
+  }finally{
+    refreshing=false;
+  }
+}
+
+async function loadMyTicket(){
+  try{
+    const data=await callFunction("get-my-ticket",{
+      roomCode:currentRoom,
+      sessionToken:sessionToken
+    });
+
+    myBoards=data.boards || [];
+
+    const saved=localStorage.getItem(
+      "marked_"+currentRoom+"_"+sessionToken
+    );
+    marked=saved?JSON.parse(saved):[];
+
+    ticketLoaded=true;
+    document.getElementById("ticketSection").classList.remove("hidden");
+    renderBoards();
+
+  }catch(e){
+    if(!ticketLoaded){
+      showMessage("تعذر جلب ورقتك: "+e.message);
+    }
+  }
+}
+
+function renderBoards(){
+  const container=document.getElementById("boards");
+  container.innerHTML="";
+
+  myBoards.forEach((board,boardIndex)=>{
+    const wrapper=document.createElement("div");
+    wrapper.className="board";
+
+    const title=document.createElement("h3");
+    title.textContent="الجدول "+(boardIndex+1);
+    wrapper.appendChild(title);
+
+    const grid=document.createElement("div");
+    grid.className="grid";
+
+    board.forEach((row,rowIndex)=>{
+      row.forEach((number,colIndex)=>{
+        const cell=document.createElement("div");
+
+        if(number===null){
+          cell.className="cell empty";
+        }else{
+          cell.className="cell number";
+          cell.textContent=number;
+
+          const key=boardIndex+"-"+rowIndex+"-"+colIndex;
+
+          if(marked.includes(key)) cell.classList.add("marked");
+          if(drawn.includes(number)) cell.classList.add("drawn");
+
+          cell.onclick=()=>{
+            if(marked.includes(key)){
+              marked=marked.filter(x=>x!==key);
+            }else{
+              marked.push(key);
+            }
+
+            localStorage.setItem(
+              "marked_"+currentRoom+"_"+sessionToken,
+              JSON.stringify(marked)
+            );
+            renderBoards();
+          };
         }
-      );
 
-      const data = await response.json();
+        grid.appendChild(cell);
+      });
+    });
 
-      if (!response.ok) {
-        throw new Error(data.error || "حدث خطأ");
-      }
+    wrapper.appendChild(grid);
 
-      return data;
+    const numbers=board.flat().filter(n=>n!==null);
+
+    if(numbers.length===15 && numbers.every(n=>drawn.includes(n))){
+      const win=document.createElement("p");
+      win.style.color="#51d6a0";
+      win.style.textAlign="center";
+      win.textContent="🎉 اكتملت أرقام هذا الجدول حسب السحب!";
+      wrapper.appendChild(win);
     }
 
-    function showMessage(message) {
-      document.getElementById("message").textContent = message;
-    }
+    container.appendChild(wrapper);
+  });
+}
 
-    async function createRoom() {
-      const hostName = document.getElementById("hostName").value.trim();
+function beginRefresh(){
+  if(refreshTimer) clearInterval(refreshTimer);
+  refreshGame();
+  refreshTimer=setInterval(refreshGame,4000);
+}
 
-      if (!hostName) {
-        showMessage("اكتب اسم المضيف أولاً");
-        return;
-      }
+function restoreSession(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("damblaSession"));
+    if(!saved || !saved.currentRoom || !saved.sessionToken) return;
 
-      const button = document.getElementById("createBtn");
-      button.disabled = true;
+    currentRoom=saved.currentRoom;
+    sessionToken=saved.sessionToken;
+    isHost=saved.isHost;
 
-      try {
-        const data = await callFunction("create-room", { hostName });
+    showRoom();
+    showMessage("تم استعادة جلستك");
+    beginRefresh();
 
-        currentRoom = data.room.room_code;
-        sessionToken = data.session.session_token;
-        isHost = true;
+  }catch(e){
+    showMessage("تعذر استعادة الجلسة");
+  }
+}
 
-        showRoom();
-        showMessage("تم إنشاء الغرفة بنجاح 🎉");
-      } catch (error) {
-        showMessage(error.message);
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    async function joinRoom() {
-      const playerName = document.getElementById("playerName").value.trim();
-      const roomCode = document.getElementById("roomCode").value.trim();
-
-      if (!playerName || !roomCode) {
-        showMessage("أدخل اسمك ورمز الغرفة");
-        return;
-      }
-
-      try {
-        const data = await callFunction("join-room", {
-          playerName,
-          roomCode
-        });
-
-        currentRoom = data.roomCode;
-        sessionToken = data.session.session_token;
-        isHost = false;
-
-        showRoom();
-        showMessage("أهلاً بك! تم الانضمام بنجاح 🎉");
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-
-    function showRoom() {
-      document.getElementById("home").classList.add("hidden");
-      document.getElementById("room").classList.remove("hidden");
-      document.getElementById("roomTitle").textContent =
-        "الغرفة: " + currentRoom;
-      document.getElementById("roomInfo").textContent =
-        isHost ? "أنت المضيف. شارك الرمز مع اللاعبين." :
-        "أنت لاعب في هذه الغرفة.";
-      document.getElementById("startBtn").classList.toggle("hidden", !isHost);
-    }
-
-    async function copyRoomCode() {
-      try {
-        await navigator.clipboard.writeText(currentRoom);
-        showMessage("تم نسخ رمز الغرفة");
-      } catch {
-        showMessage("رمز الغرفة: " + currentRoom);
-      }
-    }
-
-    async function startGame() {
-      try {
-        const data = await callFunction("start-game", {
-          roomCode: currentRoom,
-          sessionToken
-        });
-        showMessage("بدأت اللعبة! تم إنشاء أوراق " + data.playersCount + " لاعباً.");
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-  </script>
+restoreSession();
+</script>
 </body>
 </html>
